@@ -1,0 +1,22 @@
+{
+  "name": "dual-channel-ai-video-pipeline",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Full-stack video content pipeline for two YouTube Shorts channels (StackSmarter & The Vault Files), powered by Claude + Higgsfield + HuggingFace.",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -n server,client -c blue,magenta \"npm:dev:server\" \"npm:dev:client\"",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm --prefix client run build",
+    "start": "npm --prefix server start",
+    "install:all": "npm install && npm --prefix server install && npm --prefix client install",
+    "postinstall": "npm --prefix server install && npm --prefix client install"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

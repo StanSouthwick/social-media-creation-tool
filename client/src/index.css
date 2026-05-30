@@ -1,0 +1,52 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  @apply bg-ink text-gray-100 font-sans antialiased;
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #262a38; border-radius: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+@layer components {
+  .card {
+    @apply bg-panel border border-line rounded-xl;
+  }
+  .btn {
+    @apply inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold
+           transition-colors disabled:opacity-40 disabled:cursor-not-allowed;
+  }
+  .btn-primary {
+    @apply btn bg-white text-ink hover:bg-gray-200;
+  }
+  .btn-ghost {
+    @apply btn bg-panel2 text-gray-200 hover:bg-line border border-line;
+  }
+  .btn-accent {
+    @apply btn text-ink font-bold;
+  }
+  .input {
+    @apply w-full bg-panel2 border border-line rounded-lg px-3 py-2 text-sm
+           outline-none focus:border-gray-500 placeholder:text-sub;
+  }
+  .label {
+    @apply text-xs font-semibold uppercase tracking-wider text-sub mb-1.5 block;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium
+           bg-panel2 border border-line text-gray-300;
+  }
+  .pill {
+    @apply text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full;
+  }
+}

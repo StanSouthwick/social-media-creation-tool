@@ -1,0 +1,20 @@
+node_modules/
+dist/
+build/
+.DS_Store
+
+# Env / secrets
+.env
+.env.local
+*.local
+
+# Database & generated media (local, not committed)
+server/data/*.db
+server/data/*.db-journal
+server/data/*.db-wal
+server/data/*.db-shm
+server/data/media/
+
+# Logs
+*.log
+npm-debug.log*
