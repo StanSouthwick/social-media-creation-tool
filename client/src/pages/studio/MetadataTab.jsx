@@ -72,7 +72,7 @@ export default function MetadataTab({ ctx }) {
                 <h3 className="font-semibold text-sm">Description</h3>
                 <CopyButton text={meta.description} label="Copy" />
               </div>
-              <pre className="text-sm whitespace-pre-wrap font-sans text-gray-300 bg-panel2 border border-line rounded-lg p-3">{meta.description}</pre>
+              <pre className="text-sm whitespace-pre-wrap font-sans text-text bg-panel2 border border-line rounded-lg p-3">{meta.description}</pre>
             </div>
 
             <div className="grid sm:grid-cols-2 gap-4">

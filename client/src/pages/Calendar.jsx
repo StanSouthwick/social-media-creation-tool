@@ -45,7 +45,7 @@ export default function CalendarPage() {
             const isToday = sameDay(d, new Date());
             return (
               <div key={i} className={`min-h-[88px] rounded-lg border p-1.5 ${inMonth ? 'bg-panel2 border-line' : 'bg-panel/40 border-transparent'}`}>
-                <div className={`text-[11px] mb-1 ${isToday ? 'text-white font-bold' : 'text-sub'}`}>
+                <div className={`text-[11px] mb-1 ${isToday ? 'text-brand font-bold' : 'text-sub'}`}>
                   {isToday ? '● ' : ''}{d.getDate()}
                 </div>
                 <div className="space-y-1">

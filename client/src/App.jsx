@@ -34,7 +34,7 @@ export default function App() {
       <div className="flex-1 flex flex-col min-w-0">
         <TopBar />
         <main className="flex-1 overflow-y-auto">
-          <div className="max-w-6xl mx-auto px-6 py-6">
+          <div className="max-w-6xl mx-auto px-6 py-6 animate-fade-in">
             <Routes>
               <Route path="/" element={<Dashboard />} />
               <Route path="/trends" element={<TrendScanner />} />
@@ -55,11 +55,15 @@ export default function App() {
 function Sidebar() {
   return (
     <aside className="w-60 shrink-0 bg-panel border-r border-line flex flex-col">
-      <div className="px-5 py-5 border-b border-line">
-        <div className="text-sm font-extrabold tracking-tight leading-tight">
-          DUAL&middot;CHANNEL
+      <div className="px-5 py-5 border-b border-line flex items-center gap-3">
+        <div className="w-9 h-9 rounded-xl grid place-items-center text-white font-black text-lg shrink-0"
+          style={{ backgroundImage: 'linear-gradient(135deg, rgb(var(--c-brand)), rgb(var(--c-brand2)))' }}>
+          ◆
         </div>
-        <div className="text-[11px] text-sub mt-0.5">AI Video Pipeline</div>
+        <div>
+          <div className="text-sm font-extrabold tracking-tight leading-tight">DUAL&middot;CHANNEL</div>
+          <div className="text-[11px] text-sub mt-0.5">AI Video Pipeline</div>
+        </div>
       </div>
       <nav className="flex-1 p-3 space-y-1">
         {NAV.map((n) => (
@@ -68,13 +72,20 @@ function Sidebar() {
             to={n.to}
             end={n.end}
             className={({ isActive }) =>
-              `flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                isActive ? 'bg-panel2 text-white' : 'text-sub hover:text-gray-200 hover:bg-panel2/60'
+              `relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                isActive
+                  ? 'bg-brand/12 text-brand'
+                  : 'text-sub hover:text-text hover:bg-panel2/60'
               }`
             }
           >
-            <span className="text-base w-4 text-center opacity-80">{n.icon}</span>
-            {n.label}
+            {({ isActive }) => (
+              <>
+                {isActive && <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-full bg-brand" />}
+                <span className="text-base w-4 text-center opacity-90">{n.icon}</span>
+                {n.label}
+              </>
+            )}
           </NavLink>
         ))}
       </nav>
@@ -85,13 +96,13 @@ function Sidebar() {
 
 function StatusFooter() {
   const { status } = useApp();
-  const dot = (on) => (on ? 'bg-emerald-400' : 'bg-gray-600');
+  const dot = (on) => (on ? 'bg-emerald-400' : 'bg-sub/50');
   return (
     <div className="p-4 border-t border-line text-[11px] text-sub space-y-1.5">
       <Row on={status?.anthropic} label="Claude (scripts)" dot={dot} />
       <Row on={status?.huggingface} label="HuggingFace (covers)" dot={dot} />
       <Row on={status?.higgsfield?.connected} label="Higgsfield" dot={dot} />
-      <NavLink to="/settings" className="block pt-1 text-gray-400 hover:text-white">
+      <NavLink to="/settings" className="block pt-1 text-sub hover:text-brand">
         Configure keys →
       </NavLink>
     </div>
@@ -108,22 +119,24 @@ function Row({ on, label, dot }) {
 }
 
 function TopBar() {
-  const { channels, filter, setFilter } = useApp();
+  const { channels, filter, setFilter, theme, toggleTheme } = useApp();
   const navigate = useNavigate();
-  const options = [{ id: 'both', name: 'Both Channels', accent: '#fff' }, ...Object.values(channels)];
+  const brand = 'rgb(var(--c-brand))';
+  const options = [{ id: 'both', name: 'Both Channels', accent: brand }, ...Object.values(channels)];
   return (
-    <header className="h-14 shrink-0 border-b border-line flex items-center gap-3 px-6 bg-ink/80 backdrop-blur">
-      <div className="flex items-center gap-1 bg-panel border border-line rounded-lg p-1">
+    <header className="h-14 shrink-0 border-b border-line flex items-center gap-3 px-6 bg-ink/80 backdrop-blur sticky top-0 z-20">
+      <div className="flex items-center gap-1 bg-panel border border-line rounded-lg p-1 overflow-x-auto">
         {options.map((o) => {
           const active = filter === o.id;
+          const color = o.accent === brand ? brand : o.accent;
           return (
             <button
               key={o.id}
               onClick={() => setFilter(o.id)}
-              className="px-3 py-1 rounded-md text-xs font-semibold transition-colors"
+              className="px-3 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap"
               style={{
-                background: active ? `${o.accent === '#fff' ? '#ffffff' : o.accent}22` : 'transparent',
-                color: active ? (o.accent === '#fff' ? '#fff' : o.accent) : '#8b90a3',
+                background: active ? (o.accent === brand ? 'rgb(var(--c-brand) / 0.15)' : `${color}22`) : 'transparent',
+                color: active ? color : 'rgb(var(--c-sub))',
               }}
             >
               {o.name}
@@ -132,6 +145,13 @@ function TopBar() {
         })}
       </div>
       <div className="ml-auto flex items-center gap-2">
+        <button
+          className="btn-ghost px-2.5"
+          onClick={toggleTheme}
+          title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+        >
+          {theme === 'dark' ? '☀' : '☾'}
+        </button>
         <button className="btn-ghost" onClick={() => navigate('/trends')}>◎ Find topics</button>
         <button className="btn-primary" onClick={() => navigate('/trends')}>+ New video</button>
       </div>

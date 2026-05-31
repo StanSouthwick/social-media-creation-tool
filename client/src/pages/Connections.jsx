@@ -44,8 +44,8 @@ export default function Connections() {
 
       {!status?.providers?.find((p) => p.id === 'youtube')?.oauth && (
         <div className="rounded-lg border border-line bg-panel2 px-4 py-3 text-sm text-sub">
-          💡 You can add a channel by <strong className="text-gray-200">handle/URL</strong> right now (public metrics work with a YouTube API key, or
-          sample data without one). For private analytics — watch time, CTR, revenue — add Google OAuth credentials in <a className="text-gray-200 underline" href="/settings">Settings</a> and use “Connect with Google”.
+          💡 You can add a channel by <strong className="text-text">handle/URL</strong> right now (public metrics work with a YouTube API key, or
+          sample data without one). For private analytics — watch time, CTR, revenue — add Google OAuth credentials in <a className="text-text underline" href="/settings">Settings</a> and use “Connect with Google”.
         </div>
       )}
 
@@ -173,7 +173,7 @@ function SuggestionList({ suggestions, accent }) {
         <span className="text-xs font-semibold uppercase tracking-wider text-sub">AI suggestions</span>
         <span className="chip">{suggestions.generatedBy === 'claude' ? '✦ Claude' : '◐ heuristic'}</span>
       </div>
-      {suggestions.summary && <p className="text-sm text-gray-300 mb-3">{suggestions.summary}</p>}
+      {suggestions.summary && <p className="text-sm text-text mb-3">{suggestions.summary}</p>}
       <div className="space-y-2">
         {suggestions.items.map((s, i) => (
           <div key={i} className="bg-panel border border-line rounded-lg p-3">

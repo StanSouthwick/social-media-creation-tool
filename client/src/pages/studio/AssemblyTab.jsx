@@ -44,7 +44,7 @@ export default function AssemblyTab({ ctx }) {
                   style={{ width: pct(t.durationSec || total / timeline.length), background: `${COLORS[i % COLORS.length]}33`, border: `1px solid ${COLORS[i % COLORS.length]}` }}
                   title={shot.prompt}>
                   <div className="text-[10px] font-bold truncate" style={{ color: COLORS[i % COLORS.length] }}>SHOT {t.shotIndex + 1}</div>
-                  <div className="text-[10px] text-gray-300 truncate">{shot.title || ''}</div>
+                  <div className="text-[10px] text-text truncate">{shot.title || ''}</div>
                   {t.transitionOut && i < timeline.length - 1 && (
                     <span className="absolute -right-0.5 top-1/2 -translate-y-1/2 z-10 text-[8px] px-1 rounded-sm font-bold"
                       style={{ background: TRANSITION_COLOR[t.transitionOut?.toLowerCase()] || '#8b90a3', color: '#0a0b0f' }}>
@@ -59,7 +59,7 @@ export default function AssemblyTab({ ctx }) {
 
         {/* Voiceover lane */}
         <Lane label="Voiceover">
-          <div className="h-7 rounded-md bg-white/10 border border-white/20 flex items-center px-2 text-[11px] text-gray-300">
+          <div className="h-7 rounded-md bg-panel2 border border-line flex items-center px-2 text-[11px] text-text">
             🎙 Narration — 0:00 → {fmtTime(total)} (full bed)
           </div>
         </Lane>
@@ -87,7 +87,7 @@ export default function AssemblyTab({ ctx }) {
               <div key={i} className="flex items-center gap-3 text-sm">
                 <span className="font-mono text-xs text-sub w-20">{fmtTime(t.startSec)}–{fmtTime(t.startSec + (t.durationSec || 0))}</span>
                 <span className="font-semibold w-14" style={{ color: COLORS[i % COLORS.length] }}>Shot {t.shotIndex + 1}</span>
-                <span className="text-gray-300 flex-1 truncate">{t.narrationSegment || shots[t.shotIndex]?.narrationSegment || shots[t.shotIndex]?.title || ''}</span>
+                <span className="text-text flex-1 truncate">{t.narrationSegment || shots[t.shotIndex]?.narrationSegment || shots[t.shotIndex]?.title || ''}</span>
                 {i < timeline.length - 1 && <span className="chip">{t.transitionOut || 'cut'}</span>}
               </div>
             ))}

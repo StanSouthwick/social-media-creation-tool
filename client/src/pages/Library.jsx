@@ -41,7 +41,7 @@ export default function Library() {
         <div className="space-y-2">
           {videos.map((v) => (
             <button key={v.id} onClick={() => navigate(`/video/${v.id}`)}
-              className="w-full text-left card hover:border-gray-600 transition-colors px-4 py-3 flex items-center gap-4">
+              className="w-full text-left card hover:border-sub transition-colors px-4 py-3 flex items-center gap-4">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
                   <ChannelBadge channel={v.channel} channels={channels} />

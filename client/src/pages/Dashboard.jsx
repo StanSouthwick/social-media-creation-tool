@@ -100,7 +100,7 @@ function UpcomingStrip({ data, channels, ids, navigate }) {
     <div className="card p-5">
       <div className="flex items-center justify-between mb-3">
         <h2 className="font-semibold">Upcoming scheduled posts</h2>
-        <button className="text-xs text-sub hover:text-white" onClick={() => navigate('/calendar')}>View calendar →</button>
+        <button className="text-xs text-sub hover:text-text" onClick={() => navigate('/calendar')}>View calendar →</button>
       </div>
       {upcoming.length === 0 ? (
         <div className="text-sub text-sm py-4">Nothing scheduled yet. Queue a topic, finish a video, then set a posting slot in the Publish tab.</div>

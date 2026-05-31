@@ -50,12 +50,12 @@ export function OpportunityRing({ value, color }) {
   const r = 18, c = 2 * Math.PI * r;
   return (
     <svg width="48" height="48" viewBox="0 0 48 48" className="shrink-0">
-      <circle cx="24" cy="24" r={r} fill="none" stroke="#262a38" strokeWidth="5" />
+      <circle cx="24" cy="24" r={r} fill="none" stroke="rgb(var(--c-line))" strokeWidth="5" />
       <circle
         cx="24" cy="24" r={r} fill="none" stroke={color} strokeWidth="5" strokeLinecap="round"
         strokeDasharray={c} strokeDashoffset={c - (value / 100) * c} transform="rotate(-90 24 24)"
       />
-      <text x="24" y="28" textAnchor="middle" fontSize="13" fontWeight="700" fill="#fff">{value}</text>
+      <text x="24" y="28" textAnchor="middle" fontSize="13" fontWeight="700" fill="rgb(var(--c-text))">{value}</text>
     </svg>
   );
 }
@@ -73,7 +73,7 @@ export function Empty({ icon = '◍', title, children }) {
   return (
     <div className="text-center py-16 px-6">
       <div className="text-4xl mb-3 opacity-40">{icon}</div>
-      <div className="font-semibold text-gray-300 mb-1">{title}</div>
+      <div className="font-semibold text-text mb-1">{title}</div>
       <div className="text-sub text-sm max-w-md mx-auto">{children}</div>
     </div>
   );
@@ -82,7 +82,7 @@ export function Empty({ icon = '◍', title, children }) {
 export function Toast({ msg, tone = 'info' }) {
   if (!msg) return null;
   const colors = {
-    info: 'bg-panel2 border-line text-gray-200',
+    info: 'bg-panel2 border-line text-text',
     warn: 'bg-amber-950/60 border-amber-700/60 text-amber-200',
     error: 'bg-red-950/60 border-red-800/60 text-red-200',
     success: 'bg-emerald-950/60 border-emerald-800/60 text-emerald-200',

@@ -11,6 +11,17 @@ export function AppProvider({ children }) {
   const [status, setStatus] = useState(null);
   const [filter, setFilter] = useState('both');
   const [loaded, setLoaded] = useState(false);
+  const [theme, setThemeState] = useState(getInitialTheme);
+
+  // Apply the theme class to <html> and remember the choice.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('light', theme === 'light');
+    root.classList.toggle('dark', theme === 'dark');
+    try { localStorage.setItem('theme', theme); } catch { /* ignore */ }
+  }, [theme]);
+
+  const toggleTheme = useCallback(() => setThemeState((t) => (t === 'dark' ? 'light' : 'dark')), []);
 
   const refreshStatus = useCallback(async () => {
     try { setStatus(await api.status()); } catch { /* ignore */ }
@@ -44,10 +55,18 @@ export function AppProvider({ children }) {
   const activeChannelIds = filter === 'both' ? Object.keys(channels) : [filter];
 
   return (
-    <AppCtx.Provider value={{ channels, stages, status, filter, setFilter, activeChannelIds, loaded, refreshStatus, refreshChannels }}>
+    <AppCtx.Provider value={{ channels, stages, status, filter, setFilter, activeChannelIds, loaded, refreshStatus, refreshChannels, theme, toggleTheme }}>
       {children}
     </AppCtx.Provider>
   );
+}
+
+function getInitialTheme() {
+  try {
+    const saved = localStorage.getItem('theme');
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch { /* ignore */ }
+  return 'dark';
 }
 
 export function channelColor(channels, id) {

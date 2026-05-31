@@ -40,7 +40,7 @@ export default function VideoStudio() {
 
   return (
     <div className="space-y-5">
-      <button onClick={() => navigate(-1)} className="text-xs text-sub hover:text-white">← Back</button>
+      <button onClick={() => navigate(-1)} className="text-xs text-sub hover:text-text">← Back</button>
 
       <div className="card p-5">
         <div className="flex items-start gap-3">
@@ -65,7 +65,7 @@ export default function VideoStudio() {
         {TABS.map((t) => (
           <button key={t} onClick={() => setTab(t)}
             className={`px-4 py-2.5 text-sm font-semibold border-b-2 -mb-px transition-colors ${
-              tab === t ? 'border-white text-white' : 'border-transparent text-sub hover:text-gray-300'}`}>
+              tab === t ? 'border-brand text-brand' : 'border-transparent text-sub hover:text-text'}`}>
             {t}
           </button>
         ))}

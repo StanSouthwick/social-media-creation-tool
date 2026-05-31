@@ -61,7 +61,7 @@ export default function AddAccountModal({ channels, status, onClose, onAdded, on
       <div className="card w-full max-w-lg p-5 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold">Add a channel</h2>
-          <button className="text-sub hover:text-white" onClick={onClose}>✕</button>
+          <button className="text-sub hover:text-text" onClick={onClose}>✕</button>
         </div>
 
         {/* Platform (YouTube active, others planned) */}
@@ -69,7 +69,7 @@ export default function AddAccountModal({ channels, status, onClose, onAdded, on
         <div className="flex flex-wrap gap-2 mb-4">
           {(status?.providers || [{ id: 'youtube', label: 'YouTube', planned: false }]).map((p) => (
             <button key={p.id} disabled={p.planned}
-              className={`px-3 py-1.5 rounded-lg text-sm border ${p.id === platform ? 'bg-white text-ink border-white' : 'bg-panel2 border-line text-sub'} ${p.planned ? 'opacity-40 cursor-not-allowed' : ''}`}>
+              className={`px-3 py-1.5 rounded-lg text-sm border ${p.id === platform ? 'bg-brand/15 text-brand border-brand/40' : 'bg-panel2 border-line text-sub'} ${p.planned ? 'opacity-40 cursor-not-allowed' : ''}`}>
               {p.label}{p.planned ? ' · soon' : ''}
             </button>
           ))}
@@ -82,7 +82,7 @@ export default function AddAccountModal({ channels, status, onClose, onAdded, on
             const disabled = mo.id === 'oauth' && !oauthReady;
             return (
               <button key={mo.id} disabled={disabled} onClick={() => setMethod(mo.id)}
-                className={`w-full text-left p-3 rounded-lg border transition-colors ${method === mo.id ? 'border-white bg-panel2' : 'border-line bg-panel2/40 hover:bg-panel2'} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}>
+                className={`w-full text-left p-3 rounded-lg border transition-colors ${method === mo.id ? 'border-brand bg-brand/10' : 'border-line bg-panel2/40 hover:bg-panel2'} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}>
                 <div className="font-semibold text-sm flex items-center gap-2">
                   {mo.label}
                   {mo.id === 'oauth' && (oauthReady ? <span className="chip text-emerald-300 border-emerald-700/50">ready</span> : <span className="chip">needs setup</span>)}

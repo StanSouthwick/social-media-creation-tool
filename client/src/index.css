@@ -2,51 +2,86 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+/* ── Theme tokens ──────────────────────────────────────────
+   Colours are stored as raw "R G B" triples so Tailwind's
+   rgb(var(--x) / <alpha>) opacity modifiers keep working. */
+:root,
+.dark {
   color-scheme: dark;
+  --c-ink: 11 11 17;        /* app background */
+  --c-panel: 22 22 32;      /* cards / surfaces */
+  --c-panel2: 30 31 45;     /* insets / inputs */
+  --c-line: 43 44 62;       /* borders */
+  --c-sub: 148 150 172;     /* muted text */
+  --c-text: 237 237 245;    /* primary text */
+  --c-brand: 139 92 246;    /* violet */
+  --c-brand2: 245 166 35;   /* amber */
+  --shadow-card: 0 1px 0 0 rgb(255 255 255 / 0.02) inset, 0 8px 24px -16px rgb(0 0 0 / 0.6);
 }
 
-html, body, #root {
-  height: 100%;
+.light {
+  color-scheme: light;
+  --c-ink: 246 247 251;
+  --c-panel: 255 255 255;
+  --c-panel2: 244 245 249;
+  --c-line: 223 225 234;
+  --c-sub: 96 99 120;
+  --c-text: 24 25 35;
+  --c-brand: 124 58 237;
+  --c-brand2: 202 110 6;
+  --shadow-card: 0 1px 2px 0 rgb(16 18 40 / 0.04), 0 8px 24px -18px rgb(16 18 40 / 0.18);
 }
+
+html, body, #root { height: 100%; }
 
 body {
-  @apply bg-ink text-gray-100 font-sans antialiased;
+  @apply bg-ink text-text font-sans antialiased;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: #262a38; border-radius: 6px; }
+::-webkit-scrollbar-thumb { background: rgb(var(--c-line)); border-radius: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 
 @layer components {
   .card {
-    @apply bg-panel border border-line rounded-xl;
+    @apply bg-panel border border-line rounded-xl shadow-card;
   }
   .btn {
-    @apply inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold
-           transition-colors disabled:opacity-40 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold
+           transition-all disabled:opacity-40 disabled:cursor-not-allowed
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60;
   }
+  /* Primary action = brand gradient (violet → amber-tinted violet). */
   .btn-primary {
-    @apply btn bg-white text-ink hover:bg-gray-200;
+    @apply btn text-white;
+    background-image: linear-gradient(135deg, rgb(var(--c-brand)), rgb(var(--c-brand) / 0.82));
   }
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
   .btn-ghost {
-    @apply btn bg-panel2 text-gray-200 hover:bg-line border border-line;
+    @apply btn bg-panel2 text-text/90 hover:bg-line border border-line;
   }
   .btn-accent {
-    @apply btn text-ink font-bold;
+    @apply btn text-white font-bold;
   }
   .input {
-    @apply w-full bg-panel2 border border-line rounded-lg px-3 py-2 text-sm
-           outline-none focus:border-gray-500 placeholder:text-sub;
+    @apply w-full bg-panel2 border border-line rounded-lg px-3 py-2 text-sm text-text
+           outline-none transition-colors focus:border-brand/70 focus:ring-2 focus:ring-brand/25
+           placeholder:text-sub;
   }
   .label {
     @apply text-xs font-semibold uppercase tracking-wider text-sub mb-1.5 block;
   }
   .chip {
     @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium
-           bg-panel2 border border-line text-gray-300;
+           bg-panel2 border border-line text-text/80;
   }
   .pill {
     @apply text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full;
+  }
+  /* Soft brand-tinted surface used for highlights / banners. */
+  .brand-surface {
+    background-image: linear-gradient(135deg, rgb(var(--c-brand) / 0.12), rgb(var(--c-brand2) / 0.08));
+    @apply border border-brand/20;
   }
 }
