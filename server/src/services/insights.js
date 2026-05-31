@@ -1,4 +1,4 @@
-import { getChannel } from '../config/channels.js';
+import { getChannel } from './channels.js';
 
 /**
  * Posting-time heatmap + day recommendations (Feature 5).

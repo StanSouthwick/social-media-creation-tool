@@ -94,6 +94,54 @@ export function Toast({ msg, tone = 'info' }) {
   );
 }
 
+export function fmtNum(n) {
+  if (n == null || Number.isNaN(n)) return '–';
+  const abs = Math.abs(n);
+  if (abs >= 1e9) return (n / 1e9).toFixed(1).replace(/\.0$/, '') + 'B';
+  if (abs >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M';
+  if (abs >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'k';
+  return String(n);
+}
+
+export function Delta({ delta, suffix = '' }) {
+  if (!delta || delta.abs == null) return null;
+  if (delta.abs === 0) return <span className="text-sub text-xs">±0</span>;
+  const up = delta.abs > 0;
+  return (
+    <span className={`text-xs font-semibold ${up ? 'text-emerald-400' : 'text-red-400'}`}>
+      {up ? '▲' : '▼'} {fmtNum(Math.abs(delta.abs))}{suffix}{delta.pct != null ? ` (${up ? '+' : ''}${delta.pct}%)` : ''}
+    </span>
+  );
+}
+
+export function Sparkline({ data = [], color = '#22d3ee', w = 120, h = 32 }) {
+  if (!data.length) return <div style={{ width: w, height: h }} className="rounded bg-panel2" />;
+  if (data.length === 1) data = [data[0], data[0]];
+  const min = Math.min(...data), max = Math.max(...data);
+  const span = max - min || 1;
+  const pts = data.map((v, i) => {
+    const x = (i / (data.length - 1)) * w;
+    const y = h - ((v - min) / span) * (h - 4) - 2;
+    return [x, y];
+  });
+  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  const area = `${d} L${w},${h} L0,${h} Z`;
+  const last = pts[pts.length - 1];
+  return (
+    <svg width={w} height={h} className="overflow-visible">
+      <defs>
+        <linearGradient id={`sg-${color.replace('#', '')}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity="0.35" />
+          <stop offset="100%" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={area} fill={`url(#sg-${color.replace('#', '')})`} />
+      <path d={d} fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={last[0]} cy={last[1]} r="2.5" fill={color} />
+    </svg>
+  );
+}
+
 export const STAGE_META = {
   research: { label: 'Research', color: '#8b90a3' },
   script: { label: 'Script', color: '#22d3ee' },

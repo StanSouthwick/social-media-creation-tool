@@ -6,12 +6,14 @@ import Library from './pages/Library.jsx';
 import VideoStudio from './pages/VideoStudio.jsx';
 import CalendarPage from './pages/Calendar.jsx';
 import Insights from './pages/Insights.jsx';
+import Connections from './pages/Connections.jsx';
 import Settings from './pages/Settings.jsx';
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: '◈', end: true },
   { to: '/trends', label: 'Trend Scanner', icon: '◎' },
   { to: '/library', label: 'Content Library', icon: '▤' },
+  { to: '/connections', label: 'Channels', icon: '🔗' },
   { to: '/calendar', label: 'Calendar', icon: '▦' },
   { to: '/insights', label: 'Insights', icon: '◑' },
   { to: '/settings', label: 'Settings', icon: '⚙' },
@@ -40,6 +42,7 @@ export default function App() {
               <Route path="/video/:id" element={<VideoStudio />} />
               <Route path="/calendar" element={<CalendarPage />} />
               <Route path="/insights" element={<Insights />} />
+              <Route path="/connections" element={<Connections />} />
               <Route path="/settings" element={<Settings />} />
             </Routes>
           </div>

@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { anthropicKey } from './keys.js';
-import { getChannel, SHOT_TEXT_GUARDRAIL } from '../config/channels.js';
+import { SHOT_TEXT_GUARDRAIL } from '../config/channels.js';
+import { getChannel } from './channels.js';
 
 // Per the project brief. Override with ANTHROPIC_MODEL if desired.
 const MODEL = process.env.ANTHROPIC_MODEL || 'claude-sonnet-4-20250514';
@@ -231,6 +232,68 @@ function normaliseMetadata(data, channel, title) {
     hashtags: hashtags.slice(0, 6),
     generatedBy: 'claude',
   };
+}
+
+/* ────────────────────────────────────────────────────────────────
+ * CHANNEL GROWTH SUGGESTIONS — from live metrics.
+ * ──────────────────────────────────────────────────────────────── */
+
+export async function generateSuggestions(ctx) {
+  if (!hasAnthropic()) return fallbackSuggestions(ctx);
+
+  const system = `You are a YouTube growth strategist. Given a channel's live metrics, produce specific, actionable advice to improve subscribers, views, watch time and CTR.
+Return ONLY valid JSON:
+{
+  "summary": "1-2 sentence read on where the channel stands",
+  "items": [
+    { "title": "short imperative recommendation", "detail": "2-3 sentences, concrete and specific to the data", "impact": "High|Medium|Low", "effort": "Low|Medium|High" }
+  ]
+}
+Give 4-6 items, ordered by impact. Reference the actual numbers. Be honest, not generic.`;
+
+  const prompt = `Account: ${ctx.accountTitle} (${ctx.platform})
+${ctx.channelName ? `Content channel: ${ctx.channelName} — ${ctx.niche}\nTone: ${ctx.tone}` : ''}
+Metrics: ${JSON.stringify(ctx.metrics)}
+${ctx.benchmarks ? `Niche benchmarks: watch-through ${ctx.benchmarks.watchThrough?.target}, CTR ${ctx.benchmarks.ctr?.target}` : ''}
+Recent videos (title, views): ${JSON.stringify((ctx.topVideos || []).map((v) => ({ t: v.title, v: v.views })))}
+${ctx.metrics?.source === 'mock' ? 'NOTE: these are sample numbers; keep advice broadly applicable.' : ''}
+
+Return the JSON.`;
+
+  try {
+    const text = await callClaude({ system, prompt, maxTokens: 1500 });
+    const data = parseJson(text);
+    const items = (Array.isArray(data.items) ? data.items : []).slice(0, 6).map((i) => ({
+      title: i.title || '', detail: i.detail || '', impact: i.impact || 'Medium', effort: i.effort || 'Medium',
+    }));
+    return { summary: data.summary || '', items: items.length ? items : fallbackSuggestions(ctx).items, generatedBy: 'claude' };
+  } catch (err) {
+    if (err.message === 'NO_KEY') return fallbackSuggestions(ctx);
+    return { ...fallbackSuggestions(ctx), warning: `AI suggestions failed (${err.message}); used heuristics.` };
+  }
+}
+
+function fallbackSuggestions(ctx) {
+  const m = ctx.metrics || {};
+  const items = [];
+  const avgViews = m.avgViewsPerVideo || (m.views && m.videoCount ? Math.round(m.views / m.videoCount) : null);
+  if (m.ctr != null && m.ctr < 6) items.push({ title: 'Rework your thumbnails & first frame', detail: `CTR is ~${m.ctr}% — below the 6–10% sweet spot for Shorts. Test bolder hooks and a stronger opening 1.5s.`, impact: 'High', effort: 'Medium' });
+  if (m.avgViewPct != null && m.avgViewPct < 60) items.push({ title: 'Tighten your hook and pacing', detail: `Average view is ${m.avgViewPct}% — viewers drop early. Cut the intro, front-load the payoff, and trim dead air.`, impact: 'High', effort: 'Low' });
+  if (m.videoCount != null && m.videoCount < 50) items.push({ title: 'Increase upload consistency', detail: `Only ${m.videoCount} videos so far. Shorts reward volume — aim for a steady 3–5/week to feed the algorithm more shots on goal.`, impact: 'High', effort: 'High' });
+  if (avgViews != null && m.subscribers != null && avgViews < m.subscribers * 0.3) items.push({ title: 'Double down on your outliers', detail: `Your average (${fmtNum(avgViews)} views) is low vs your ${fmtNum(m.subscribers)} subs. Identify your top performers and make more like them.`, impact: 'Medium', effort: 'Low' });
+  items.push({ title: 'Hook-test your titles', detail: 'Write 5 title options per video and pick the highest curiosity-gap one. Small title changes move CTR more than anything else.', impact: 'Medium', effort: 'Low' });
+  items.push({ title: 'Series-ify your best topic', detail: 'Turn your strongest video into a numbered series. Returning viewers boost early velocity, which the algorithm rewards.', impact: 'Medium', effort: 'Medium' });
+  const summary = m.subscribers != null
+    ? `${fmtNum(m.subscribers)} subscribers, ${fmtNum(m.views)} total views${avgViews ? `, ~${fmtNum(avgViews)} views/video` : ''}. Focus on retention and consistency to compound growth.`
+    : 'Connect live metrics for a data-driven read; meanwhile, prioritise hook strength, consistency, and title testing.';
+  return { summary, items: items.slice(0, 6), generatedBy: 'heuristic' };
+}
+
+function fmtNum(n) {
+  if (n == null) return '–';
+  if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + 'k';
+  return String(n);
 }
 
 /* ────────────────────────────────────────────────────────────────

@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { MEDIA_DIR } from '../db.js';
 import { huggingfaceKey } from './keys.js';
-import { getChannel } from '../config/channels.js';
+import { getChannel } from './channels.js';
 
 const FLUX_MODEL = process.env.HF_IMAGE_MODEL || 'black-forest-labs/FLUX.1-schnell';
 

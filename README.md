@@ -71,6 +71,33 @@ Copy `.env.example` → `.env`, or paste them into the in-app **Settings** page
    /monthly stats, queue depth, and a month calendar of scheduled/published Shorts.
 7. **Persistent storage** — SQLite for scripts, shot lists, metadata, schedules,
    and settings. Searchable content library. No `localStorage`.
+8. **Channels & Connections** — channels are database-backed, so you can **add
+   unlimited content channels** (each with its own tone, trend scanning, and
+   script generation). **Connect real social accounts** to pull **live metrics**
+   and get **AI growth suggestions**:
+   - **Connect with Google (OAuth)** → private YouTube Analytics (watch time,
+     avg view %, est. revenue).
+   - **Add by handle / URL** → public stats (subscribers, views, video counts)
+     via a YouTube Data API key.
+   - **No credentials?** It still works with realistic **sample metrics** so you
+     can see the whole flow.
+   - Each sync stores a snapshot, so you get **deltas + sparklines** over time,
+     and one-click **"Suggest improvements"** (Claude, with a heuristic
+     fallback). Built on a **pluggable provider architecture** — TikTok /
+     Instagram / X are stubbed for future wiring.
+
+### Connecting a YouTube channel
+
+**Public metrics (quickest):** enable *YouTube Data API v3* in Google Cloud,
+create an **API key**, paste it into Settings (or `YOUTUBE_API_KEY`), then
+**Channels → Add channel → Add by handle** with `@yourhandle`.
+
+**Private analytics (OAuth):** create an *OAuth 2.0 Web client*, enable
+*YouTube Data API v3* + *YouTube Analytics API*, add the redirect URI
+(`…/api/auth/youtube/callback`) to the client, and set `GOOGLE_CLIENT_ID/SECRET`
+(or paste them in Settings). Then **Add channel → Connect with Google**.
+*(The OAuth redirect returns to the app's own origin — run the single-origin
+production build, `npm run build && npm start`, when testing OAuth locally.)*
 
 ## Built-in guardrails
 

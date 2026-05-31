@@ -1,40 +1,68 @@
 import express from 'express';
 import db, { getSafeSettings, setSetting, SECRET_SETTING_KEYS } from '../db.js';
-import { CHANNELS, CHANNEL_IDS, PIPELINE_STAGES, getChannel } from '../config/channels.js';
+import { PIPELINE_STAGES } from '../config/channels.js';
+import {
+  getChannel, getChannelIds, listChannels, createChannel, updateChannel, deleteChannel, channelExists,
+} from '../services/channels.js';
 import { scanTrends } from '../services/trends.js';
 import { generateScriptPackage, generateMetadata, hasAnthropic } from '../services/anthropic.js';
 import { generateCover, hasHuggingface } from '../services/huggingface.js';
 import { higgsfieldStatus } from '../services/higgsfield.js';
 import { postingTimes, benchmarks } from '../services/insights.js';
+import { listProviders, getProvider } from '../services/providers/index.js';
+import {
+  listAccounts, getAccount, createAccount, updateAccountFields, deleteAccount,
+  syncAccount, generateAccountSuggestions,
+} from '../services/connections.js';
 
 const router = express.Router();
 
-const wrap = (fn) => (req, res) => Promise.resolve(fn(req, res)).catch((err) => {
-  console.error(`[api] ${req.method} ${req.path}:`, err.message);
-  res.status(err.status || 500).json({ error: err.message || 'Server error' });
-});
+const wrap = (fn) => async (req, res) => {
+  try {
+    await fn(req, res);
+  } catch (err) {
+    console.error(`[api] ${req.method} ${req.path}:`, err.message);
+    if (!res.headersSent) res.status(err.status || 500).json({ error: err.message || 'Server error' });
+  }
+};
 
 function assertChannel(id) {
-  if (!CHANNEL_IDS.includes(id)) {
+  if (!channelExists(id)) {
     const e = new Error(`Unknown channel: ${id}`);
     e.status = 400;
     throw e;
   }
 }
 
+function publicChannel(c) {
+  return {
+    id: c.id, name: c.name, tagline: c.tagline, accent: c.accent,
+    accentSecondary: c.accentSecondary, theme: c.theme, niche: c.niche,
+    tone: c.tone, visualStyle: c.visualStyle, audience: c.audience,
+    captionFont: c.captionFont, baseHashtags: c.baseHashtags, sources: c.sources,
+    builtin: c.builtin,
+  };
+}
+
 /* ── Channels & system status ──────────────────────────── */
 
 router.get('/channels', wrap((req, res) => {
-  const out = CHANNEL_IDS.map((id) => {
-    const c = CHANNELS[id];
-    return {
-      id: c.id, name: c.name, tagline: c.tagline, accent: c.accent,
-      accentSecondary: c.accentSecondary, theme: c.theme, niche: c.niche,
-      tone: c.tone, visualStyle: c.visualStyle, audience: c.audience,
-      captionFont: c.captionFont, baseHashtags: c.baseHashtags, sources: c.sources,
-    };
-  });
-  res.json({ channels: out, stages: PIPELINE_STAGES });
+  res.json({ channels: listChannels().map(publicChannel), stages: PIPELINE_STAGES });
+}));
+
+router.post('/channels', wrap((req, res) => {
+  const { name } = req.body || {};
+  if (!name || !name.trim()) { const e = new Error('Channel name required'); e.status = 400; throw e; }
+  res.json({ channel: publicChannel(createChannel(req.body)) });
+}));
+
+router.patch('/channels/:id', wrap((req, res) => {
+  res.json({ channel: publicChannel(updateChannel(req.params.id, req.body || {})) });
+}));
+
+router.delete('/channels/:id', wrap((req, res) => {
+  deleteChannel(req.params.id);
+  res.json({ ok: true });
 }));
 
 router.get('/status', wrap((req, res) => {
@@ -42,6 +70,7 @@ router.get('/status', wrap((req, res) => {
     anthropic: hasAnthropic(),
     huggingface: hasHuggingface(),
     higgsfield: higgsfieldStatus(),
+    providers: listProviders(),
   });
 }));
 
@@ -57,6 +86,7 @@ router.put('/settings', wrap((req, res) => {
     ...SECRET_SETTING_KEYS,
     'youtubeChannelStackSmarter', 'youtubeChannelVaultFiles',
     'preferredScheduleNote', 'defaultChannel',
+    'googleClientId', 'googleRedirectUri',
   ];
   for (const [k, v] of Object.entries(body)) {
     if (!allowed.includes(k)) continue;
@@ -247,11 +277,106 @@ router.get('/higgsfield/status', wrap((req, res) => {
   res.json(higgsfieldStatus());
 }));
 
+/* ── Providers & connected accounts (live metrics) ──────── */
+
+router.get('/providers', wrap((req, res) => {
+  res.json({ providers: listProviders() });
+}));
+
+router.get('/accounts', wrap((req, res) => {
+  res.json({ accounts: listAccounts() });
+}));
+
+router.get('/accounts/:id', wrap((req, res) => {
+  res.json({ account: getAccount(req.params.id, { withHistory: true }) });
+}));
+
+// Add an account by handle/URL (public) or manual. OAuth uses the auth flow below.
+router.post('/accounts', wrap(async (req, res) => {
+  const { platform = 'youtube', method = 'public', handle, apiKey, channelId, title } = req.body || {};
+  if (channelId) assertChannel(channelId);
+
+  let init = { platform, auth_type: method, channel_id: channelId || null, api_key: apiKey || null, title };
+
+  if (method === 'public') {
+    if (!handle || !handle.trim()) { const e = new Error('Channel handle or URL required'); e.status = 400; throw e; }
+    init.handle = handle.trim();
+  } else if (method === 'manual') {
+    init.title = title || handle || 'Manual account';
+    init.handle = handle || null;
+  } else {
+    const e = new Error('Use the Connect flow for OAuth accounts'); e.status = 400; throw e;
+  }
+
+  const id = createAccount(init);
+  // Pull an initial snapshot immediately (falls back to mock if no key).
+  try { await syncAccount(id); } catch (err) { /* keep the account; surface on next sync */ }
+  res.json({ account: getAccount(id, { withHistory: true }) });
+}));
+
+router.patch('/accounts/:id', wrap((req, res) => {
+  const { channelId, title, apiKey } = req.body || {};
+  if (channelId) assertChannel(channelId);
+  const fields = {};
+  if (channelId !== undefined) fields.channel_id = channelId || null;
+  if (title !== undefined) fields.title = title;
+  if (apiKey) fields.api_key = apiKey;
+  updateAccountFields(req.params.id, fields);
+  res.json({ account: getAccount(req.params.id, { withHistory: true }) });
+}));
+
+router.delete('/accounts/:id', wrap((req, res) => {
+  deleteAccount(req.params.id);
+  res.json({ ok: true });
+}));
+
+router.post('/accounts/:id/sync', wrap(async (req, res) => {
+  res.json({ account: await syncAccount(req.params.id) });
+}));
+
+router.post('/accounts/:id/suggestions', wrap(async (req, res) => {
+  res.json({ suggestions: await generateAccountSuggestions(req.params.id) });
+}));
+
+/* ── OAuth (Connect with Google) ────────────────────────── */
+
+// Start: returns the consent URL. Optionally links to a content channel via state.
+router.get('/auth/youtube/start', wrap((req, res) => {
+  const provider = getProvider('youtube');
+  const state = Buffer.from(JSON.stringify({ channelId: req.query.channelId || null, n: Date.now() })).toString('base64url');
+  res.json({ url: provider.getAuthUrl(state) });
+}));
+
+// Callback: exchange code, create + sync the account, redirect back to the app.
+router.get('/auth/youtube/callback', wrap(async (req, res) => {
+  const { code, state, error } = req.query;
+  const back = (qs) => res.redirect(`/connections?${qs}`);
+  if (error) return back(`connected=error&msg=${encodeURIComponent(error)}`);
+  if (!code) return back('connected=error&msg=missing_code');
+  let channelId = null;
+  try { channelId = JSON.parse(Buffer.from(state, 'base64url').toString()).channelId; } catch { /* ignore */ }
+  if (channelId && !channelExists(channelId)) channelId = null;
+
+  try {
+    const provider = getProvider('youtube');
+    const tokens = await provider.exchangeCode(code);
+    const id = createAccount({
+      platform: 'youtube', auth_type: 'oauth', channel_id: channelId,
+      access_token: tokens.accessToken, refresh_token: tokens.refreshToken,
+      token_expiry: tokens.expiry, scopes: tokens.scopes, title: 'YouTube (connecting…)',
+    });
+    await syncAccount(id);
+    back(`connected=ok&account=${id}`);
+  } catch (err) {
+    back(`connected=error&msg=${encodeURIComponent(err.message)}`);
+  }
+}));
+
 /* ── Dashboard ─────────────────────────────────────────── */
 
 router.get('/dashboard', wrap((req, res) => {
   const out = {};
-  for (const id of CHANNEL_IDS) {
+  for (const id of getChannelIds()) {
     const c = getChannel(id);
     const byStage = {};
     for (const s of PIPELINE_STAGES) {

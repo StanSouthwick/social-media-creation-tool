@@ -16,25 +16,35 @@ export function AppProvider({ children }) {
     try { setStatus(await api.status()); } catch { /* ignore */ }
   }, []);
 
+  const refreshChannels = useCallback(async () => {
+    const { channels: list, stages } = await api.channels();
+    const map = {};
+    list.forEach((c) => { map[c.id] = c; });
+    setChannels(map);
+    if (stages) setStages(stages);
+    return map;
+  }, []);
+
   useEffect(() => {
     (async () => {
       try {
-        const { channels: list, stages } = await api.channels();
-        const map = {};
-        list.forEach((c) => { map[c.id] = c; });
-        setChannels(map);
-        setStages(stages);
+        await refreshChannels();
         await refreshStatus();
       } finally {
         setLoaded(true);
       }
     })();
-  }, [refreshStatus]);
+  }, [refreshChannels, refreshStatus]);
+
+  // If the active filter points at a channel that no longer exists, reset.
+  useEffect(() => {
+    if (filter !== 'both' && loaded && !channels[filter]) setFilter('both');
+  }, [channels, filter, loaded]);
 
   const activeChannelIds = filter === 'both' ? Object.keys(channels) : [filter];
 
   return (
-    <AppCtx.Provider value={{ channels, stages, status, filter, setFilter, activeChannelIds, loaded, refreshStatus }}>
+    <AppCtx.Provider value={{ channels, stages, status, filter, setFilter, activeChannelIds, loaded, refreshStatus, refreshChannels }}>
       {children}
     </AppCtx.Provider>
   );

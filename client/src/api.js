@@ -15,10 +15,24 @@ async function req(path, opts = {}) {
 export const api = {
   // system
   channels: () => req('/channels'),
+  createChannel: (body) => req('/channels', { method: 'POST', body }),
+  updateChannel: (id, body) => req(`/channels/${id}`, { method: 'PATCH', body }),
+  deleteChannel: (id) => req(`/channels/${id}`, { method: 'DELETE' }),
   status: () => req('/status'),
+  providers: () => req('/providers'),
   getSettings: () => req('/settings'),
   saveSettings: (body) => req('/settings', { method: 'PUT', body }),
   higgsfield: () => req('/higgsfield/status'),
+
+  // connected accounts (live metrics)
+  accounts: () => req('/accounts'),
+  account: (id) => req(`/accounts/${id}`),
+  addAccount: (body) => req('/accounts', { method: 'POST', body }),
+  updateAccount: (id, body) => req(`/accounts/${id}`, { method: 'PATCH', body }),
+  deleteAccount: (id) => req(`/accounts/${id}`, { method: 'DELETE' }),
+  syncAccount: (id) => req(`/accounts/${id}/sync`, { method: 'POST' }),
+  accountSuggestions: (id) => req(`/accounts/${id}/suggestions`, { method: 'POST' }),
+  youtubeAuthStart: (channelId) => req(`/auth/youtube/start?${qs({ channelId })}`),
 
   // trends + topics
   scanTrends: (channel) => req('/trends/scan', { method: 'POST', body: { channel } }),

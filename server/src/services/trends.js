@@ -1,4 +1,4 @@
-import { getChannel } from '../config/channels.js';
+import { getChannel } from './channels.js';
 import { scanTrendsLive, hasAnthropic, withOpportunity } from './anthropic.js';
 
 /**
@@ -34,12 +34,34 @@ export async function scanTrends(channelId) {
       }
     } catch (err) {
       // Fall through to seeds, but report why.
-      const topics = rank(SEED[channelId].map((t) => withOpportunity(t, channel)));
+      const topics = rank(seedFor(channelId, channel).map((t) => withOpportunity(t, channel)));
       return { topics, live: false, warning: `Live scan failed (${err.message}); showing curated topics.` };
     }
   }
-  const topics = rank(SEED[channelId].map((t) => withOpportunity(t, channel)));
-  return { topics, live: false };
+  const topics = rank(seedFor(channelId, channel).map((t) => withOpportunity(t, channel)));
+  return { topics, live: false, warning: SEED[channelId] ? undefined : 'Add a Claude key for live, channel-specific topic scanning. Showing generic starter ideas.' };
+}
+
+// Built-in channels have curated seeds; user-added channels get generic
+// starter ideas derived from their niche/keywords until a live scan runs.
+function seedFor(channelId, channel) {
+  if (SEED[channelId]) return SEED[channelId];
+  const kw = (channel.seoSeeds || []).slice(0, 4);
+  const niche = channel.niche || channel.name;
+  const tpl = [
+    { t: `The biggest myth about ${niche}`, a: 'Bust a common misconception with a strong hook.' },
+    { t: `I tried ${niche} for 7 days — here's what happened`, a: 'First-person experiment framing.' },
+    { t: `5 things nobody tells you about ${niche}`, a: 'Listicle hook, fast payoff.' },
+    { t: `The ${niche} mistake everyone makes`, a: 'Problem-first hook with a fix.' },
+    { t: `Why ${niche} is changing in ${new Date().getFullYear()}`, a: 'Timely trend angle.' },
+    { t: `${niche}: beginner vs pro`, a: 'Contrast format that performs on Shorts.' },
+  ];
+  return tpl.map((x, i) => ({
+    title: x.t, summary: 'Generic starter idea — refine with a live scan.', angle: x.a,
+    keywords: kw.length ? kw : ['shorts'], searchVolume: 'Medium',
+    scoreVolume: 55 - i * 2, scoreVelocity: 60 - i * 3, scoreCompetition: 45 + i * 2, scoreRelevance: 80 - i,
+    source: 'starter ideas',
+  }));
 }
 
 function rank(topics) {

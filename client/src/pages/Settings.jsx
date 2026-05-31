@@ -37,6 +37,14 @@ export default function Settings() {
         <Secret label="Higgsfield API secret" k="higgsfieldApiSecret" settings={settings} form={form} set={set} placeholder="optional" />
       </Section>
 
+      <Section title="Connected channels — YouTube / Google" desc="For live metrics. A Data API key alone unlocks public stats; OAuth credentials add private analytics (watch time, CTR, revenue).">
+        <Secret label="YouTube Data API key (public metrics)" k="youtubeApiKey" settings={settings} form={form} set={set} placeholder="AIza…" />
+        <Field label="Google OAuth Client ID (private analytics)" k="googleClientId" settings={settings} form={form} set={set} placeholder="…apps.googleusercontent.com" />
+        <Secret label="Google OAuth Client Secret" k="googleClientSecret" settings={settings} form={form} set={set} placeholder="GOCSPX-…" />
+        <Field label="OAuth redirect URI" k="googleRedirectUri" settings={settings} form={form} set={set} placeholder="http://localhost:4000/api/auth/youtube/callback" />
+        <p className="text-[11px] text-sub">Add this exact redirect URI to your OAuth client in Google Cloud Console, and enable the YouTube Data API v3 + YouTube Analytics API.</p>
+      </Section>
+
       <Section title="Channel preferences">
         <Field label={`${channels.stacksmarter?.name || 'StackSmarter'} — YouTube channel`} k="youtubeChannelStackSmarter" settings={settings} form={form} set={set} placeholder="@yourhandle" />
         <Field label={`${channels.vaultfiles?.name || 'The Vault Files'} — YouTube channel`} k="youtubeChannelVaultFiles" settings={settings} form={form} set={set} placeholder="@yourhandle" />

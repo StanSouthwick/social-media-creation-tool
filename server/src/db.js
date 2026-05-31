@@ -56,16 +56,90 @@ db.exec(`
     updated_at    TEXT DEFAULT (datetime('now'))
   );
 
+  -- Content channels (seeded from BUILTIN_CHANNELS, then user-extensible).
+  CREATE TABLE IF NOT EXISTS channels (
+    id                TEXT PRIMARY KEY,
+    name              TEXT NOT NULL,
+    tagline           TEXT,
+    accent            TEXT,
+    accent_secondary  TEXT,
+    theme             TEXT,
+    niche             TEXT,
+    tone              TEXT,
+    visual_style      TEXT,
+    audience          TEXT,
+    caption_font      TEXT,
+    seo_seeds         TEXT,    -- JSON array
+    base_hashtags     TEXT,    -- JSON array
+    sources           TEXT,    -- JSON array
+    script_system     TEXT,
+    builtin           INTEGER DEFAULT 0,
+    sort_order        INTEGER DEFAULT 0,
+    created_at        TEXT DEFAULT (datetime('now'))
+  );
+
+  -- Connected social accounts (e.g. a real YouTube channel) that we pull
+  -- live metrics from. Optionally linked to a content channel.
+  CREATE TABLE IF NOT EXISTS accounts (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    platform       TEXT NOT NULL DEFAULT 'youtube',
+    channel_id     TEXT,            -- FK -> channels.id (nullable)
+    auth_type      TEXT NOT NULL,   -- oauth | public | manual
+    external_id    TEXT,            -- platform channel id (e.g. UC...)
+    handle         TEXT,
+    title          TEXT,
+    thumbnail_url  TEXT,
+    api_key        TEXT,            -- per-account public Data API key (optional)
+    access_token   TEXT,
+    refresh_token  TEXT,
+    token_expiry   TEXT,
+    scopes         TEXT,
+    status         TEXT DEFAULT 'connected',  -- connected | error | needs_auth
+    last_error     TEXT,
+    last_synced_at TEXT,
+    created_at     TEXT DEFAULT (datetime('now'))
+  );
+
+  -- Time-series metric snapshots per account (for deltas + sparklines).
+  CREATE TABLE IF NOT EXISTS metrics_snapshots (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    account_id    INTEGER NOT NULL,
+    captured_at   TEXT DEFAULT (datetime('now')),
+    subscribers   INTEGER,
+    views         INTEGER,
+    video_count   INTEGER,
+    watch_time_min REAL,
+    avg_view_pct  REAL,
+    ctr           REAL,
+    avg_view_dur  REAL,            -- seconds
+    est_revenue   REAL,
+    rpm           REAL,
+    source        TEXT,            -- oauth | public | mock
+    extra         TEXT             -- JSON (top videos, per-day series, etc.)
+  );
+
+  -- AI improvement suggestions per account.
+  CREATE TABLE IF NOT EXISTS suggestions (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    account_id   INTEGER NOT NULL,
+    created_at   TEXT DEFAULT (datetime('now')),
+    content      TEXT,             -- JSON array of { title, detail, impact, effort }
+    summary      TEXT,
+    generated_by TEXT
+  );
+
   CREATE INDEX IF NOT EXISTS idx_topics_channel ON topics(channel);
   CREATE INDEX IF NOT EXISTS idx_videos_channel ON videos(channel);
   CREATE INDEX IF NOT EXISTS idx_videos_stage ON videos(stage);
+  CREATE INDEX IF NOT EXISTS idx_snap_account ON metrics_snapshots(account_id, captured_at);
+  CREATE INDEX IF NOT EXISTS idx_accounts_platform ON accounts(platform);
 `);
 
 export default db;
 
 /* ── Settings helpers ───────────────────────────────────────── */
 
-const SECRET_KEYS = ['anthropicApiKey', 'huggingfaceApiKey', 'higgsfieldApiKey', 'higgsfieldApiSecret'];
+const SECRET_KEYS = ['anthropicApiKey', 'huggingfaceApiKey', 'higgsfieldApiKey', 'higgsfieldApiSecret', 'youtubeApiKey', 'googleClientSecret'];
 
 export function getSetting(key) {
   const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
